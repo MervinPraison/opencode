@@ -1,4 +1,4 @@
-name: triage-pr-standards
+name: pr-standards
 
 on:
   pull_request_target:
@@ -26,20 +26,8 @@ jobs:
               return;
             }
 
-            // Check if author is a team member, exempt bot, or same-repo release branch
-            const exemptBots = new Set(['opencode-agent[bot]', 'github-actions[bot]']);
-            if (exemptBots.has((login || '').toLowerCase())) {
-              console.log(`Skipping: ${login} is an exempt bot`);
-              return;
-            }
-            const repoFullName = `${context.repo.owner}/${context.repo.repo}`.toLowerCase();
-            const isSameRepoRelease =
-              pr.head?.repo?.full_name?.toLowerCase() === repoFullName &&
-              Boolean(pr.head?.ref?.startsWith('release-v'));
-            if (isSameRepoRelease) {
-              console.log(`Skipping: ${pr.head.ref} is a release branch`);
-              return;
-            }
+            // Check if author is a team member or bot
+            if (login === 'opencode-agent[bot]') return;
             const { data: file } = await github.rest.repos.getContent({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -147,16 +135,7 @@ jobs:
 
             const linkedIssues = result.repository.pullRequest.closingIssuesReferences.totalCount;
 
-            // GitHub only populates closingIssuesReferences when a PR targets the repository's
-            // default branch (dev). PRs targeting other branches like v2 always return totalCount 0.
-            // Fall back to checking the PR description for closing keywords (e.g. Closes #123).
-            const body = pr.body || '';
-            const issueMatch = body.match(/### Issue for this PR\s*\n([\s\S]*?)(?=###|$)/);
-            const issueContent = issueMatch ? issueMatch[1].trim() : body;
-            const hasBodyIssueRef = /(closes|fixes|resolves)\s+#\d+/i.test(issueContent) || /#\d+/.test(issueContent);
-            const hasLinkedIssue = linkedIssues > 0 || hasBodyIssueRef;
-
-            if (!hasLinkedIssue) {
+            if (linkedIssues === 0) {
               await addLabel('needs:issue');
               await comment('issue', `Thanks for your contribution!
 
@@ -194,20 +173,8 @@ jobs:
               return;
             }
 
-            // Check if author is a team member, exempt bot, or same-repo release branch
-            const exemptBots = new Set(['opencode-agent[bot]', 'github-actions[bot]']);
-            if (exemptBots.has((login || '').toLowerCase())) {
-              console.log(`Skipping: ${login} is an exempt bot`);
-              return;
-            }
-            const repoFullName = `${context.repo.owner}/${context.repo.repo}`.toLowerCase();
-            const isSameRepoRelease =
-              pr.head?.repo?.full_name?.toLowerCase() === repoFullName &&
-              Boolean(pr.head?.ref?.startsWith('release-v'));
-            if (isSameRepoRelease) {
-              console.log(`Skipping: ${pr.head.ref} is a release branch`);
-              return;
-            }
+            // Check if author is a team member or bot
+            if (login === 'opencode-agent[bot]') return;
             const { data: file } = await github.rest.repos.getContent({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -331,7 +298,7 @@ jobs:
             **What needs to be fixed:**
             ${issues.map(i => `- ${i}`).join('\n')}
 
-            Please edit this PR description to address the above within **72 hours**, or it will be automatically closed.
+            Please edit this PR description to address the above within **2 hours**, or it will be automatically closed.
 
             If you believe this was flagged incorrectly, please let a maintainer know.`;
 
